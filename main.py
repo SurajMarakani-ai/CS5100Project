@@ -59,12 +59,10 @@ N_ACTIONS = len(STANDARD_ACTIONS)
 N_STATES = len(CASE3_EDGES) + 1
 
 
-# =====================================================================================
-# what each agent sees (the 4 state implementation)
-# =====================================================================================
-# q learning sees the bin of the deviation D ("paper" mode of the simulator).
-# the actor critic sees the 4 simulator states (N, T, I, C) ("full" mode). N and T are in [0, 1],
-# I stays below about 1.7 and C can get close to the max dose 10, so C is divided by 10.
+#4 states for actor critic
+#q learning sees the bin of the deviation D ("paper" mode of the simulator).
+#the actor critic sees the 4 simulator states (N, T, I, C) ("full" mode). N and T are in [0, 1],
+#I stays below about 1.7 and C can get close to the max dose 10, so C is divided by 10.
 FULL_STATE_SCALE = np.array([1.0, 1.0, 1.0, 10.0], dtype=np.float32)
 
 
