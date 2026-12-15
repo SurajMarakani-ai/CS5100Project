@@ -27,35 +27,34 @@ PARALLEL_RUNS = min(8, os.cpu_count() or 1)
 # how often the progress bars show up in the terminal, in seconds
 PROGRESS_EVERY = 30
 
-
-# discount for both agents, 0.7 same as the paper so rewards far in the future dont count much
+#discount for both agents, 0.7 same as the paper so rewards far in the future dont count much
 GAMMA = 0.7
-# q learning explores 10% of the time in training, in testing its 0 so it just takes the best action
+#q learning explores 10% of the time in training, in testing its 0 so it just takes the best action
 EPSILON = 0.1
-# q learning step size. its hard coded to 0.5 inside learn() in agents.py so this is just to save it
+# earning step size. its hard coded to 0.5 inside learn() in agents.py so this is just to save it
 # (the paper used 0.2 and halved it every 500 scenarios, I didnt tune this)
 Q_ALPHA = 0.5
-# how many time steps each agent trains for on every seed, q learning gets the same so its fair
+#how many time steps each agent trains for on every seed, q learning gets the same so its fair
 TRAINING_STEPS = 20000
-# an episode gets cut off at 600 steps, 600 x 0.25 days = 150 simulated days
+#an episode gets cut off at 600 steps, 600 x 0.25 days = 150 simulated days
 MAX_EPISODE_STEPS = 600
-# the one patient (N, T, I, C) used for all the trajectory graphs
+#the one patient (N, T, I, C) used for all the trajectory graphs
 FIXED_START = [.6, .6, 1., 0.]
 
-# experiments 1 to 3 pick settings using these training seeds and starting patients
-# every seed gets tested on the same 30 random patients
+#experiments 1 to 3 pick settings using these training seeds and starting patients
+# very seed gets tested on the same 30 random patients
 VALIDATION_SEEDS = [0, 1, 2]
 VALIDATION_CASES = 30
 VALIDATION_CASE_SEED = 20000
-# the final comparison uses different seeds and different patients so the test is fresh
-# none of these were used to pick any settings
+# he final comparison uses different seeds and different patients so the test is fresh
+#none of these were used to pick any settings
 FINAL_SEEDS = [10, 11, 12, 13, 14]
 FINAL_CASES = 100
 FINAL_CASE_SEED = 40000
 
-# 20 doses from 0 to 10 mg/L/day, same as the paper
+#20 doses from 0 to 10 mg/L/day, same as the paper
 N_ACTIONS = len(STANDARD_ACTIONS)
-# 20 bins of the deviation D for q learning
+# 0 bins of the deviation D for q learning
 N_STATES = len(CASE3_EDGES) + 1
 
 
@@ -77,62 +76,80 @@ def prepare_state(observation, algorithm):
 
 
 def sample_start(rng):
-    # a random patient: N ~ U(0.45, 0.8), T ~ U(0.3, 0.8), I ~ U(0.3, 1.3), C = 0
+        #                 random patient: N ~ U(0.45, 0.8), T ~ U(0.3, 0.8), I ~ U(0.3, 1.3), C = 0
     return [rng.uniform(.45, .80), rng.uniform(.30, .80), rng.uniform(.30, 1.30), 0.0]
 
 
 def make_agent(algorithm, architecture, learning_rate, seed):
-    # clear tensorflow and set the seed so the same seed always trains the same agent
+# clear tensorflow and set the seed so the same seed always trains the same agent
     tf.keras.backend.clear_session()
+
+
+    
     tf.keras.utils.set_random_seed(seed)
     if algorithm == "q":
-        # q learning agent from agents.py, a 20 bins x 20 doses table that starts at all 0
+# q learning agent from agents.py, a 20 bins x 20 doses table that starts at all 0
         return QLearningAgent(seed=seed, gamma=GAMMA, learning_rate=Q_ALPHA, epsilon=EPSILON)
-    # actor critic agent from agents.py, alpha here is the adam learning rate
+
+    
+# actor critic agent from agents.py, alpha here is the adam learning rate
     agent = ActorCriticAgent(alpha=learning_rate, gamma=GAMMA, n_actions=N_ACTIONS)
-    # swap in the network with the hidden layers for this run, keep the fresh adam optimizer
-    # (get_nn in nn.py makes one hidden layer for each number in the list)
+
+    
+# swap in the network with the hidden layers for this run, keep the fresh adam optimizer
+# (get_nn in nn.py makes one hidden layer for each number in the list)
     optimizer = agent.actor_critic.optimizer
     agent.actor_critic = get_nn(N_ACTIONS, hidden_dims=architecture)
+    
     agent.actor_critic.compile(optimizer=optimizer)
+
+    
     # call it once on 4 zeros so the weights get built for the 4 inputs N, T, I, C
     agent.actor_critic(np.zeros((1, 4), dtype=np.float32))
     return agent
-
-#Training the agent here
+    #Training the agent here
 def record(info, reward=0.0):
-    # day, normal, tumor, immune, drug concentration, infusion, deviation D, reward
+# day, normal, tumor, immune, drug concentration, infusion, deviation D, reward
     return [info["time"], *info["state"], info.get("dose", 0.0), info["error"], reward]
-
-
+    
 def train(agent, algorithm, seed, dose_cost):
+
+    
+    
     starts = np.random.default_rng(np.random.SeedSequence(seed).spawn(1)[0])
+    
     action_rng = np.random.default_rng(seed)
+    
     env = PaperChemoEnv(case="case3", max_steps=MAX_EPISODE_STEPS,
+                        
                         observation_mode=obs_mode(algorithm), dose_cost=dose_cost)
     observation, info = env.reset(options={"initial_state": sample_start(starts)})
+    
+   
     history = []
+    
     total_reward, episode = 0.0, 1
+    
     discounted_total, discount = 0.0, 1.0
     try:
         for step in range(1, TRAINING_STEPS + 1):
             # turn what the simulator gives back into the state each agent sees (bin or N, T, I, C)
             state = prepare_state(observation, algorithm)
             if algorithm == "q":
-                # q learning picks with e greedy, random dose with probability epsilon otherwise the best q value
+ # q learning picks with e greedy, random dose with probability epsilon otherwise the best q value
                 action = agent.choose_action(state, operation="train", eps=agent.epsilon, random=action_rng)
             else:
-                # actor critic samples a dose from the actor's softmax probabilities so it explores on its own
+    # actor critic samples a dose from the actor's softmax probabilities so it explores on its own
                 action = agent.choose_action(state)
-            # simulate 0.25 days with that dose, the simulator gives back the next state and the reward
+# simulate 0.25 days with that dose, the simulator gives back the next state and the reward
             next_obs, reward, terminated, truncated, info = env.step(action)
             next_state = prepare_state(next_obs, algorithm)
-            # the 150 day time limit still bootstraps, only reaching the goal ends future reward
+ # the 150 day time limit still bootstraps, only reaching the goal ends future reward
             if algorithm == "q":
                 # update the q table with the TD error
                 agent.learn(state, action, reward, next_state, terminated, episode)
             else:
-                # critic learns V(s) and the actor uses the TD error to push the dose it took up or down
+    # critic learns V(s) and the actor uses the TD error to push the dose it took up or down
                 agent.learn(state, reward, next_state, terminated)
             observation = next_obs
             total_reward += reward
@@ -156,11 +173,16 @@ def evaluate(agent, algorithm, initial, rng, dose_cost):
     # after the goal D <= 0.03 is reached the dose is set to 0.
     env = PaperChemoEnv(case="case3", max_steps=MAX_EPISODE_STEPS, stop_on_goal=False,
                         observation_mode=obs_mode(algorithm), dose_cost=dose_cost)
+    
     observation, info = env.reset(options={"initial_state": initial})
+    
     trace, reached = [record(info)], bool(info["goal_reached"])
     # return R = sum gamma^k r, from the first step up to the step that first reaches the goal
+    
     discounted_return, discount = 0.0, 1.0
+    
     goal_day = 0.0 if reached else float("nan")
+    
     if algorithm == "q":
         old_epsilon, agent.epsilon = agent.epsilon, 0.0
     try:
@@ -309,11 +331,7 @@ def run_experiment(run):
 
 
 
-# =====================================================================================
-# REPORT EXPERIMENTS  (all of them use the actor critic with the 4 inputs N, T, I, C)
-# q learning and agents.py / nn.py are not changed for any of these
-# each experiment uses the best setting from the one before it
-# =====================================================================================
+
 # starting actor critic settings (same as the dec 11 four input run that worked)
 BASE_ARCHITECTURE = [64, 64]
 BASE_RATE = 0.001
