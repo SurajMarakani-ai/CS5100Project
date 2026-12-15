@@ -1,0 +1,8 @@
+component,definition
+State x,"Normal cells N, tumor cells T, immune cells I and drug concentration C."
+Observation z,"Q-learning: one of 20 ranges of the cell deviation score D. Actor-critic: (N, T, I, C/10)."
+Action a,One of 20 infusion rates between 0 and 10 mg/L/day.
+Transition,The simulator holds the rate for six hours and solves the four ODEs (RK45) to get the next state.
+Reward r,"Fractional drop in D minus the drug cost lambda*u/10 (lambda = 0.01). If D stays the same or rises, the first part is zero."
+Objective,"Maximize the expected discounted return R, gamma = 0.7."
+Goal,An episode ends when D <= 0.03 or after 600 steps (150 simulated days).

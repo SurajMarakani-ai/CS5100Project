@@ -1,0 +1,7 @@
+metric,q_learning,actor_critic,ac_minus_q,ci95_low,ci95_high
+Reliable seeds,2/5,5/5,,,
+Goal reached,285/500,500/500,0.43,0.03,0.83
+Mean D,0.0460,0.0088,-0.0372,-0.0647,-0.0166
+Min N,0.420,0.315,-0.105,-0.142,-0.051
+Drug (mg/L),268,29,-239,-462,-17
+Return R,0.382,0.519,0.137,0.092,0.196

@@ -1,0 +1,7 @@
+run,network,drug_cost,used_for,algorithm,reliable_seeds,goal_patients,mean_D,min_N,drug_mg_per_L,return_R
+q_vs_ac_32-32_cost_0.01,32-32,0.01,network the selection rule picked (Experiment 3),Q,2/5,285/500,0.0460,0.420,268,0.382
+q_vs_ac_32-32_cost_0.01,32-32,0.01,network the selection rule picked (Experiment 3),AC,3/5,392/500,0.0287,0.253,346,0.524
+q_vs_ac_64-64_cost_0,64-64,0.0,paper's reward on the final test (Discussion),Q,5/5,500/500,0.0130,0.355,30,0.482
+q_vs_ac_64-64_cost_0,64-64,0.0,paper's reward on the final test (Discussion),AC,5/5,500/500,0.0095,0.319,26,0.551
+q_vs_ac_64-64_cost_0.01,64-64,0.01,main final comparison (Table 4),Q,2/5,285/500,0.0460,0.420,268,0.382
+q_vs_ac_64-64_cost_0.01,64-64,0.01,main final comparison (Table 4),AC,5/5,500/500,0.0088,0.315,29,0.519
