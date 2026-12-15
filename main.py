@@ -88,7 +88,7 @@ def make_agent(algorithm, architecture, learning_rate, seed):
     
     tf.keras.utils.set_random_seed(seed)
     if algorithm == "q":
-# q learning agent from agents.py, a 20 bins x 20 doses table that starts at all 0
+# q learning agent from agents.py, a 20 bins x 20 doses table that starts at al l0
         return QLearningAgent(seed=seed, gamma=GAMMA, learning_rate=Q_ALPHA, epsilon=EPSILON)
 
     
